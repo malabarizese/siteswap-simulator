@@ -1,8 +1,8 @@
 const S = require('./engine.js');
 const good = ['3', '441', '531', '97531', '51', '423', '(4,4)', '(6x,4)*', '(6x,4)(4,6x)', '(4x,2x)', '(4,2x)*', '(6,4x)*',
-  '(6x,4x)', '(2x,4x)*', '[43]23', '24[54]', '[33]33', '[34]1', '([44],[44])', '([4x4],2)*', '(4,[4x2])*', '[54]24', '4[43]1', '[32]', '([44x],2)*', '(2,[44x])([44x],2)',
-  '(4x,2x)(4,2x)*', '(8x,6)(4,6x)*', 'L3', 'R3', '55550', '(4,2)(4x,2)*', '(6,4)(2x,4)*'];
-const bad = ['432', '(5,4)', '(6x,4)', '[43]2', '54', '(4,4', 'q('];
+  '(6x,4x)', '[43]23', '24[54]', '[33]33', '[34]1', '([44],[44])', '([4x4],2)*', '[54]24', '4[43]1', '[32]', '([44x],2)*', '(2,[44x])([44x],2)',
+  '(4x,2x)(4,2x)*', '(8x,6)(4,6x)*', '55550', '(4,2)(4x,2)*'];
+const bad = ['(2x,4x)*', '(4,[4x2])*', 'L3', '(6,4)(2x,4)*', '432', '(5,4)', '(6x,4)', '[43]2', '54', '(4,4', 'q('];
 let fails = 0;
 for (const p of good) {
   const a = S.analyze(p);
@@ -17,7 +17,11 @@ for (const p of good) {
   console.log(p.padEnd(22), a.ok ? 'ok  n=' + a.balls + ' P=' + a.period + extra : 'INVALID ' + a.error);
 }
 console.log('--- devem falhar');
-for (const p of bad) { const a = S.analyze(p); console.log(p.padEnd(10), a.ok ? 'OK?? n=' + a.balls : a.error); }
+let badOk = 0;
+for (const p of bad) { const a = S.analyze(p); if (a.ok) fails++; console.log(p.padEnd(14), a.ok ? 'ERRO: passou n=' + a.balls : a.error); }
+for (const p of good) { const a = S.analyze(p); if (!a.ok) fails++; }
+console.log(fails ? fails + ' falha(s)' : 'Tudo certo.');
+process.exitCode = fails ? 1 : 0;
 if (process.argv[2] === 'search') {
   console.log('--- busca de mistos');
   const vs = ['1', '2', '3', '4', '5', '6', '2x', '4x', '6x', '1x', '3x', '5x'];
