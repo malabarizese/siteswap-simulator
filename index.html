@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Siteswap na prática</title>
+<meta name="claude:search" content="Guia aberto de siteswap em português com simulador de malabarismo e uma biblioteca de 205 padrões filtráveis. A pessoa digita ou escolhe um padrão e vê a animação das bolas e o diagrama de escada, com validação. Aceita siteswap assíncrono, síncrono, multiplex e misto, no estilo de animadores como o Juggling Lab.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;600&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* Plano: uma coluna de leitura; o simulador abre a página e o guia vem embaixo, com exemplos que carregam no simulador. */
+:root{--bg:#f3f6f0;--card:#fff;--ink:#16201a;--muted:#56645a;--line:#d3dcd2;--accent:#168a4a;--soft:#e2f1e6;--bad:#b3261e;
+--display:"Bricolage Grotesque",system-ui,sans-serif;--body:"Figtree",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111713;--card:#171f1a;--ink:#e7efe9;--muted:#9aa99f;--line:#2b372f;--accent:#4fd68a;--soft:#1c2b22;--bad:#ff8a80;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#111713;--card:#171f1a;--ink:#e7efe9;--muted:#9aa99f;--line:#2b372f;--accent:#4fd68a;--soft:#1c2b22;--bad:#ff8a80;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.55 var(--body)}
+main{max-width:720px;margin:0 auto;padding:28px 16px 64px;display:flex;flex-direction:column;gap:28px}
+h1,h2{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.1}
+h1{font-size:clamp(34px,8vw,52px);font-weight:800;letter-spacing:-.02em}
+h2{font-size:26px;font-weight:600}
+p{margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.ex{font:500 15px var(--mono);background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:5px 10px;white-space:nowrap}
+.ex:hover{border-color:var(--accent)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+
+<style>
+.lede{color:var(--muted);max-width:56ch;margin-top:10px}
+</style>
+<header>
+  <h1>Siteswap na prática</h1>
+  <p class="lede">Digite um padrão e veja ele sendo jogado. O simulador aceita siteswap assíncrono, síncrono, multiplex e a mistura de síncrono com assíncrono.</p>
+</header>
+
+<style>
+.sim{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#pat{flex:1 1 180px;min-width:0;font:700 22px var(--mono);padding:10px 12px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+#pat:focus{border-color:var(--accent);outline:none}
+.btn{background:var(--accent);color:var(--card);border:0;border-radius:10px;padding:12px 16px;font-weight:600}
+.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+#status{min-height:28px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:15px}
+.pill{background:var(--soft);border-radius:99px;padding:3px 10px;font-weight:600}
+.pill.ok{background:var(--accent);color:var(--card)}
+.err{color:var(--bad);font-weight:600}
+canvas{display:block;width:100%;border-radius:10px;background:var(--bg)}
+#stage{height:min(100vw,400px)}
+#ladder{height:132px}
+.cap{font-size:13px;color:var(--muted)}
+.speed{display:flex;gap:10px;align-items:center;font-size:14px;color:var(--muted);flex:1 1 200px}
+.speed input{flex:1;accent-color:var(--accent);min-width:0}
+.groups{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;align-items:start;font-size:13px;color:var(--muted)}
+.groups>span{padding-top:7px}
+</style>
+<section class="sim" id="simulador" aria-label="Simulador">
+  <form class="row" id="form">
+    <input id="pat" value="(6x,4)*" aria-label="Siteswap" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+    <button class="btn" type="submit">Jogar</button>
+  </form>
+  <div id="status" role="status"></div>
+  <canvas id="stage" aria-label="Animação do padrão"></canvas>
+  <div class="row">
+    <button class="btn ghost" type="button" id="pause">Pausar</button>
+    <label class="speed" for="bps">Velocidade <input type="range" id="bps" min="1" max="6" step="0.25" value="3"></label>
+  </div>
+  <div>
+    <canvas id="ladder" aria-label="Diagrama de escada"></canvas>
+    <p class="cap">Diagrama de escada: o tempo corre da esquerda para a direita. Trilho de cima é a mão esquerda (E), o de baixo é a direita (D). Cada linha é uma bola indo de um lançamento até o próximo.</p>
+  </div>
+  <div class="groups">
+    <span>Assíncrono</span><div class="row"><button class="ex" data-p="3">3</button><button class="ex" data-p="441">441</button><button class="ex" data-p="531">531</button><button class="ex" data-p="51">51</button><button class="ex" data-p="97531">97531</button></div>
+    <span>Síncrono</span><div class="row"><button class="ex" data-p="(4,4)">(4,4)</button><button class="ex" data-p="(4x,2x)">(4x,2x)</button><button class="ex" data-p="(4,2x)*">(4,2x)*</button><button class="ex" data-p="(6x,4)*">(6x,4)*</button><button class="ex" data-p="(6x,4)(4,6x)">(6x,4)(4,6x)</button></div>
+    <span>Multiplex</span><div class="row"><button class="ex" data-p="[43]23">[43]23</button><button class="ex" data-p="24[54]">24[54]</button><button class="ex" data-p="[33]33">[33]33</button><button class="ex" data-p="([44x],2)*">([44x],2)*</button></div>
+    <span>Misto</span><div class="row"><button class="ex" data-p="51(4,2)">51(4,2)</button><button class="ex" data-p="44(4,4)">44(4,4)</button><button class="ex" data-p="53(4,4)">53(4,4)</button><button class="ex" data-p="55(6x,4x)">55(6x,4x)</button><button class="ex" data-p="33(3,3)!">33(3,3)!</button></div>
+  </div>
+</section>
+
+<style>
+.lib{display:flex;flex-direction:column;gap:12px}
+.filters{display:flex;flex-direction:column;gap:8px}
+.chip{border:2px solid var(--line);background:var(--card);border-radius:99px;padding:5px 12px;font-size:14px;font-weight:600}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--card)}
+#libcount{font-size:14px;color:var(--muted)}
+#libgrid{display:flex;flex-wrap:wrap;gap:6px}
+#libgrid .ex small{font:600 11px var(--body);color:var(--muted);margin-left:6px}
+#libgrid .ex.named{border-color:var(--accent)}
+</style>
+<section class="lib" aria-labelledby="lib-h">
+  <h2 id="lib-h">Biblioteca de padrões</h2>
+  <p>Todos estes padrões passaram pela validação e pela simulação. Toque em um para jogar no simulador.</p>
+  <div class="filters">
+    <div class="row" id="ftype" role="group" aria-label="Tipo">
+      <button class="chip" type="button" data-v="" aria-pressed="true">Todos</button>
+      <button class="chip" type="button" data-v="async" aria-pressed="false">Assíncrono</button>
+      <button class="chip" type="button" data-v="sync" aria-pressed="false">Síncrono</button>
+      <button class="chip" type="button" data-v="multi" aria-pressed="false">Multiplex</button>
+      <button class="chip" type="button" data-v="mixed" aria-pressed="false">Misto</button>
+    </div>
+    <div class="row" id="fballs" role="group" aria-label="Número de bolas">
+      <button class="chip" type="button" data-v="" aria-pressed="true">Qualquer nº</button>
+      <button class="chip" type="button" data-v="3" aria-pressed="false">3 bolas</button>
+      <button class="chip" type="button" data-v="4" aria-pressed="false">4</button>
+      <button class="chip" type="button" data-v="5" aria-pressed="false">5</button>
+      <button class="chip" type="button" data-v="6" aria-pressed="false">6+</button>
+    </div>
+  </div>
+  <p id="libcount" role="status"></p>
+  <div id="libgrid"></div>
+</section>
+
+<style>
+article{display:flex;flex-direction:column;gap:12px;max-width:62ch}
+article .row{margin-top:2px}
+code{font:500 .92em var(--mono);background:var(--soft);padding:1px 5px;border-radius:5px}
+ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
+.rule{border-left:4px solid var(--accent);padding:4px 0 4px 14px;font-weight:600}
+footer{color:var(--muted);font-size:14px;border-top:1px solid var(--line);padding-top:16px}
+a{color:var(--accent)}
+</style>
+<article>
+  <h2>O que os números dizem</h2>
+  <p>Cada número é quantos tempos a bola leva até ser lançada de novo. Número maior, lançamento mais alto. No siteswap comum, o assíncrono, as mãos se alternam: uma lança em cada tempo.</p>
+  <ul>
+    <li><strong>Ímpar troca de mão</strong> (3, 5, 7). <strong>Par volta para a mesma mão</strong> (4, 6).</li>
+    <li><code>2</code> é segurar a bola por um instante. <code>0</code> é mão vazia. <code>1</code> é um passe rápido direto para a outra mão.</li>
+    <li>O padrão se repete sem parar: <code>531</code> quer dizer 5, 3, 1, 5, 3, 1…</li>
+  </ul>
+  <div class="row"><button class="ex" data-p="3">3</button><button class="ex" data-p="423">423</button><button class="ex" data-p="441">441</button><button class="ex" data-p="531">531</button></div>
+</article>
+
+<article>
+  <h2>Quantas bolas tem o padrão</h2>
+  <p>Faça a média dos números. Em <code>531</code>: (5 + 3 + 1) ÷ 3 = 3 bolas. Se a média não der um número inteiro, o padrão não existe.</p>
+  <p>Média inteira ainda não garante nada. <code>432</code> tem média 3 e não funciona: três bolas chegam juntas na mesma mão, que só lança uma. Carregue ele e veja o aviso e o choque no diagrama.</p>
+  <div class="row"><button class="ex" data-p="432">432</button><button class="ex" data-p="441">441</button></div>
+  <p class="rule">A regra que valida qualquer padrão: em cada tempo, cada mão lança exatamente as bolas que chegam nela.</p>
+</article>
+
+<article>
+  <h2>Síncrono: as duas mãos juntas</h2>
+  <p>Os parênteses marcam um lançamento simultâneo: <code>(esquerda,direita)</code>. Cada par ocupa dois tempos, e por isso só entram números pares.</p>
+  <ul>
+    <li>Par volta para a mesma mão, como sempre. O <code>x</code> manda a bola cruzar: <code>4x</code> é um 4 que vai para a outra mão.</li>
+    <li>O <code>*</code> no fim repete o padrão espelhado. <code>(6x,4)*</code> e <code>(6x,4)(4,6x)</code> são o mesmo padrão.</li>
+    <li>A média continua valendo: some tudo e divida pelos tempos. Em <code>(6x,4)(4,6x)</code>: 20 ÷ 4 tempos = 5 bolas.</li>
+  </ul>
+  <div class="row"><button class="ex" data-p="(4,4)">(4,4)</button><button class="ex" data-p="(4x,2x)">(4x,2x)</button><button class="ex" data-p="(4,2x)*">(4,2x)*</button><button class="ex" data-p="(6x,4)*">(6x,4)*</button><button class="ex" data-p="(6x,4)(4,6x)">(6x,4)(4,6x)</button></div>
+</article>
+
+<article>
+  <h2>Multiplex: mais de uma bola por lançamento</h2>
+  <p>Os colchetes juntam bolas que saem da mesma mão no mesmo tempo. Em <code>[43]23</code>, a mão solta duas bolas de uma vez: uma faz um 4 e a outra um 3.</p>
+  <p>Para contar as bolas, some todos os números, inclusive os de dentro do colchete, e divida pelos tempos: (4 + 3 + 2 + 3) ÷ 3 = 4 bolas. A regra das mãos também vale: se uma mão lança duas bolas, duas precisam ter chegado nela.</p>
+  <p>Multiplex também entra em padrão síncrono, como em <code>([44x],2)*</code>.</p>
+  <div class="row"><button class="ex" data-p="[43]23">[43]23</button><button class="ex" data-p="24[54]">24[54]</button><button class="ex" data-p="[33]33">[33]33</button><button class="ex" data-p="4[43]1">4[43]1</button><button class="ex" data-p="([44x],2)*">([44x],2)*</button></div>
+</article>
+
+<article>
+  <h2>Misto: síncrono e assíncrono no mesmo padrão</h2>
+  <p>Escreva lançamentos soltos e pares na mesma sequência. Um lançamento solto ocupa um tempo e um par ocupa dois. Em <code>44(4,4)</code> saem dois 4 alternados e depois as duas mãos lançam juntas.</p>
+  <ul>
+    <li><strong>De que mão sai o lançamento solto?</strong> O simulador conta os tempos: no 1º, 3º, 5º… lança a direita, nos outros a esquerda. Um <code>R</code> ou <code>L</code> maiúsculo antes do número escolhe a mão na marra.</li>
+    <li><strong>O <code>!</code> depois de um par</strong> tira o tempo vazio: o par passa a ocupar um tempo só. Com isso entram números ímpares dentro dos parênteses, como em <code>33(3,3)!</code>.</li>
+    <li>Média e regra das mãos funcionam igual. <code>51(4,2)</code>: (5 + 1 + 4 + 2) ÷ 4 tempos = 3 bolas.</li>
+  </ul>
+  <div class="row"><button class="ex" data-p="51(4,2)">51(4,2)</button><button class="ex" data-p="44(4,4)">44(4,4)</button><button class="ex" data-p="53(4,4)">53(4,4)</button><button class="ex" data-p="55(6x,4x)">55(6x,4x)</button><button class="ex" data-p="2x4x(4,2x)*">2x4x(4,2x)*</button><button class="ex" data-p="33(3,3)!">33(3,3)!</button></div>
+  <p>Essa escrita mista é menos padronizada que o resto. Aqui ela segue as convenções do Juggling Lab (<code>!</code>, <code>R</code>, <code>L</code>, <code>*</code>).</p>
+</article>
+
+<article>
+  <h2>Para ir além</h2>
+  <ul>
+    <li><em>The Mathematics of Juggling</em>, de Burkard Polster: o livro de referência sobre a matemática do siteswap, incluindo multiplex.</li>
+    <li><a href="https://jugglinglab.org">Juggling Lab</a>: animador de código aberto, com gerador de padrões e transições.</li>
+  </ul>
+</article>
+
+<footer>Guia aberto e gratuito do Malabarize-se. Use, compartilhe e ensine com ele. Versão completa em <a href="https://guias.malabarizese.com/siteswap/">guias.malabarizese.com/siteswap</a>.</footer>
+</main>
+
+<script src="engine.js"></script>
+<script>
+(function(){
+'use strict';
+var S=window.Siteswap,$=function(i){return document.getElementById(i)};
+var stage=$('stage'),ladder=$('ladder'),pat=$('pat'),a=null,sim=null,tau=0,last=0,bps=3,col={};
+var playing=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+var BALL=['#e4572e','#2e86de','#f2b134','#8e5bd0','#17b890','#e84a8a','#7b8a99','#c0652b','#3f51b5'];
+
+function theme(){var cs=getComputedStyle(document.documentElement);['--ink','--muted','--line','--accent','--bad','--card'].forEach(function(n){col[n]=cs.getPropertyValue(n).trim()})}
+function fit(c){var r=c.getBoundingClientRect(),d=window.devicePixelRatio||1;c.width=Math.round(r.width*d);c.height=Math.round(r.height*d);var x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);return{x:x,w:r.width,h:r.height}}
+function label(th){var s=th.map(function(t){return (t.v<10?String(t.v):String.fromCharCode(87+t.v))+(t.x?'x':'')}).join('');return th.length>1?'['+s+']':s}
+
+function status(){
+  var el=$('status');el.textContent='';
+  function add(t,c){var s=document.createElement('span');s.className=c;s.textContent=t;el.appendChild(s)}
+  if(!a.ok){add(a.error,'err');return}
+  var k=a.kinds,kind=k.sync&&k.async?'misto':k.sync?'síncrono':'assíncrono';
+  add('Válido','pill ok');add(a.balls+(a.balls===1?' bola':' bolas'),'pill');add(kind+(k.multi?' com multiplex':''),'pill');add('ciclo de '+a.period+' tempos','pill');
+}
+
+function draw(){
+  var c=fit(stage),x=c.x,w=c.w,h=c.h;
+  var sx=Math.min(w*0.2,105),y0=h-44,r=Math.max(7,Math.min(11,w*0.024));
+  x.font='600 13px Figtree, sans-serif';x.textAlign='center';x.fillStyle=col['--muted'];
+  x.fillText('E',w/2-sx*1.3,h-10);x.fillText('D',w/2+sx*1.3,h-10);
+  if(!sim){x.fillText('Corrija o padrão para ver a animação.',w/2,h/2);return}
+  var fm=sim.maxFlight(),sy=(y0-r-14)/Math.max(fm*fm,6.8);
+  x.lineWidth=4;x.lineCap='round';x.strokeStyle=col['--ink'];
+  for(var hd=0;hd<2;hd++){var p=sim.hand(hd,tau),px=w/2+p.x*sx,py=y0-p.y*sy+r+3;x.beginPath();x.arc(px,py-r*0.9,r*1.45,Math.PI*0.15,Math.PI*0.85);x.stroke()}
+  for(var i=0;i<sim.balls.length;i++){var b=sim.balls[i],q=sim.ball(b,tau);
+    x.beginPath();x.arc(w/2+q.x*sx,y0-q.y*sy,r,0,Math.PI*2);x.fillStyle=BALL[b.id%BALL.length];x.fill();x.lineWidth=1.5;x.strokeStyle=col['--card'];x.stroke()}
+}
+
+function drawLadder(){
+  var c=fit(ladder),x=c.x,w=c.w,h=c.h;
+  if(!a||!a.events){return}
+  var P=a.period,n=Math.max(1,Math.ceil(8/P))*P;if(n>24)n=Math.min(P,24);
+  var pl=26,pr=12,yT=34,yB=h-34,ux=(w-pl-pr)/n;
+  function X(t){return pl+(t+0.5)*ux}
+  x.font='600 12px Figtree, sans-serif';x.fillStyle=col['--muted'];x.textAlign='left';x.fillText('E',6,yT+4);x.fillText('D',6,yB+4);
+  x.strokeStyle=col['--line'];x.lineWidth=2;x.beginPath();x.moveTo(pl,yT);x.lineTo(w-pr,yT);x.moveTo(pl,yB);x.lineTo(w-pr,yB);x.stroke();
+  x.save();x.beginPath();x.rect(pl,0,w-pl-pr,h);x.clip();
+  x.lineWidth=1;x.setLineDash([3,4]);for(var m=P;m<n;m+=P){x.beginPath();x.moveTo(pl+m*ux,8);x.lineTo(pl+m*ux,h-8);x.stroke()}
+  x.setLineDash([]);
+  var c0=-Math.ceil((a.maxV+1)/P),c1=Math.ceil(n/P),cy,i,j,e,T;
+  x.lineWidth=2;x.strokeStyle=col['--accent'];x.globalAlpha=0.75;
+  for(cy=c0;cy<c1;cy++)for(i=0;i<a.events.length;i++){e=a.events[i];T=cy*P+e.t;
+    for(j=0;j<e.th.length;j++){var th=e.th[j];if(!th.v)continue;var d=S.dest(T,e.h,th),ya=e.h?yB:yT,yb=d.h?yB:yT;
+      x.beginPath();x.moveTo(X(T),ya);
+      if(ya===yb){var bulge=Math.min((yB-yT)*0.42,10+th.v*4)*(e.h?-1:1);x.quadraticCurveTo((X(T)+X(d.t))/2,ya+bulge*1.6,X(d.t),yb)}else x.lineTo(X(d.t),yb);
+      x.stroke()}}
+  x.globalAlpha=1;x.textAlign='center';x.font='700 12px "JetBrains Mono", monospace';
+  for(cy=0;cy<c1;cy++)for(i=0;i<a.events.length;i++){e=a.events[i];T=cy*P+e.t;if(T>=n)continue;
+    var y=e.h?yB:yT;x.beginPath();x.arc(X(T),y,4.5,0,Math.PI*2);x.fillStyle=col['--ink'];x.fill();
+    if(ux>=17||e.th.length===1&&ux>=11){x.fillStyle=col['--ink'];x.fillText(label(e.th),X(T),e.h?y+20:y-12)}}
+  x.restore();
+}
+
+function load(p,jump){
+  pat.value=p;a=S.analyze(p);status();
+  if(a.ok){sim=new S.Sim(a);tau=0;sim.step(0)}else sim=null;
+  draw();drawLadder();
+  try{localStorage.setItem('siteswap-padrao',p)}catch(e){}
+  if(jump)$('simulador').scrollIntoView({behavior:'smooth',block:'start'});
+}
+function frame(ts){
+  var dt=Math.min(0.05,(ts-last)/1000||0);last=ts;
+  if(playing&&sim){tau+=dt*bps;sim.step(tau);draw()}
+  requestAnimationFrame(frame);
+}
+
+$('form').addEventListener('submit',function(e){e.preventDefault();load(pat.value,false)});
+pat.addEventListener('input',function(){load(pat.value,false)});
+document.addEventListener('click',function(e){var b=e.target.closest('.ex');if(b)load(b.dataset.p,!b.closest('.sim'))});
+$('pause').addEventListener('click',function(){playing=!playing;this.textContent=playing?'Pausar':'Continuar'});
+$('bps').addEventListener('input',function(){bps=+this.value});
+function redraw(){theme();draw();drawLadder()}
+window.addEventListener('resize',redraw);
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',redraw);
+new MutationObserver(redraw).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(redraw);
+
+theme();
+if(!playing)$('pause').textContent='Continuar';
+var start=pat.value;try{start=localStorage.getItem('siteswap-padrao')||start}catch(e){}
+load(start,false);
+requestAnimationFrame(frame);
+})();
+</script>
+
+<script>
+(function(){
+var LIB=[["3","async",3,"Cascata de 3"],["42","async",3,"Duas na mão, uma fora"],["51","async",3,"Chuveiro de 3"],["4233","async",3,""],["423","async",3,""],["4413","async",3,""],["4440","async",3,""],["5223","async",3,""],["441","async",3,""],["42333","async",3,""],["42423","async",3,""],["522","async",3,""],["5124","async",3,""],["5313","async",3,""],["5241","async",3,""],["5304","async",3,""],["5340","async",3,""],["5520","async",3,""],["6222","async",3,""],["44133","async",3,""],["44142","async",3,""],["531","async",3,""],["44403","async",3,""],["52233","async",3,""],["52242","async",3,""],["4","async",4,"Fonte de 4"],["71","async",4,"Chuveiro de 4"],["53","async",4,""],["5524","async",4,""],["5344","async",4,""],["552","async",4,""],["534","async",4,""],["62","async",4,""],["5551","async",4,""],["6622","async",4,""],["6235","async",4,""],["6424","async",4,""],["6352","async",4,""],["6334","async",4,""],["55244","async",4,""],["55253","async",4,""],["53444","async",4,""],["53534","async",4,""],["633","async",4,""],["5","async",5,"Cascata de 5"],["91","async",5,"Chuveiro de 5"],["97531","async",5,"Escadinha de 5"],["64","async",5,""],["6662","async",5,""],["6635","async",5,""],["6455","async",5,""],["663","async",5,""],["645","async",5,""],["73","async",5,""],["7526","async",5,""],["7562","async",5,""],["7742","async",5,""],["7733","async",5,""],["6","async",6,"Fonte de 6"],["75","async",6,""],["7773","async",6,""],["7746","async",6,""],["7566","async",6,""],["774","async",6,""],["7","async",7,"Cascata de 7"],["86","async",7,""],["8884","async",7,""],["8857","async",7,""],["8677","async",7,""],["885","async",7,""],["(4,2x)*","sync",3,"Caixa (box)"],["(2,4)","sync",3,""],["(2x,4x)","sync",3,""],["(2,4x)*","sync",3,""],["(2,4)(2,4)","sync",3,""],["(2,4)(4x,2x)","sync",3,""],["(2,4x)(2x,4)","sync",3,""],["(2x,4x)(2x,4x)","sync",3,""],["(0,4)(4,4)","sync",3,""],["(0,4)(4x,4x)","sync",3,""],["(2,2)(2,6)","sync",3,""],["(2,2)(2x,6x)","sync",3,""],["(2,6)(2x,2x)","sync",3,""],["(2x,2x)(2x,6x)","sync",3,""],["(0,6)","sync",3,""],["(0,6x)*","sync",3,""],["(4,4)","sync",4,"Fonte síncrona de 4"],["(4x,4x)","sync",4,"Cruzada síncrona de 4"],["(4,4)*","sync",4,""],["(4x,4x)*","sync",4,""],["(4,4)(4x,4x)","sync",4,""],["(2,6)","sync",4,""],["(2x,6x)","sync",4,""],["(2,6)*","sync",4,""],["(2x,6x)*","sync",4,""],["(2,4)(6,4)","sync",4,""],["(2,6)(2,6)","sync",4,""],["(2,4)(4x,6x)","sync",4,""],["(4,6)","sync",5,""],["(4x,6x)","sync",5,""],["(6x,4)*","sync",5,""],["(4x,6)*","sync",5,""],["(2,6)(6,6)","sync",5,""],["(4,6)(4,6)","sync",5,""],["(2,6)(6x,6x)","sync",5,""],["(2x,6x)(6,6)","sync",5,""],["(6,6)","sync",6,"Fonte síncrona de 6"],["(6x,6x)","sync",6,""],["(6,6)*","sync",6,""],["(6,8)","sync",7,""],["(6x,8x)","sync",7,""],["(6,8x)*","sync",7,""],["(8,8)","sync",8,""],["(8x,8x)","sync",8,""],["(8,8)*","sync",8,""],["2[22]","multi",3,""],["(2,[22])","multi",3,""],["(2x,[22x])","multi",3,""],["(2,[22x])*","multi",3,""],["22[32]","multi",3,""],["[21]","multi",3,""],["1[32]","multi",3,""],["3[21]","multi",3,""],["12[33]","multi",3,""],["1[32]3","multi",3,""],["23[31]","multi",3,""],["2[21][22]","multi",3,""],["30[33]","multi",3,""],["3[33]0","multi",3,""],["0[42]","multi",3,""],["[43]23","multi",4,""],["[33]33","multi",4,""],["4[43]1","multi",4,""],["[22]","multi",4,""],["2[42]","multi",4,""],["3[32]","multi",4,""],["4[22]","multi",4,""],["(2,[24])","multi",4,""],["(4,[22])","multi",4,""],["([44x],2)*","multi",5,""],["24[54]","multi",5,""],["[32]","multi",5,""],["2[44]","multi",5,""],["3[43]","multi",5,""],["3[52]","multi",5,""],["[33]","multi",6,""],["[42]","multi",6,""],["2[64]","multi",6,""],["[43]","multi",7,""],["[52]","multi",7,""],["2[66]","multi",7,""],["([44],[44])","multi",8,"Fonte multiplex de 8"],["[44]","multi",8,""],["[53]","multi",8,""],["[62]","multi",8,""],["3(3,3)","mixed",3,""],["2x4x(4,2x)*","mixed",3,""],["51(4,2)","mixed",3,""],["3(3x,3x)","mixed",3,""],["23(4,3)","mixed",3,""],["24(4,2)","mixed",3,""],["23(3x,4x)","mixed",3,""],["24(2x,4x)","mixed",3,""],["2x3(3x,4)","mixed",3,""],["2x3(4x,3)","mixed",3,""],["2x4(2x,4)","mixed",3,""],["2x4(4x,2)","mixed",3,""],["2x(2,2)!*","mixed",3,""],["2x(2x,2x)!*","mixed",3,""],["13(4,4)","mixed",3,""],["41(4,3)","mixed",3,""],["23x(3,4)*","mixed",3,""],["24x(2,4)*","mixed",3,""],["44(4,4)","mixed",4,""],["4x4x(4,4)*","mixed",4,""],["53(4,4)","mixed",4,""],["45(4,3)","mixed",4,""],["33(3,3)!","mixed",4,""],["63(4,3)","mixed",4,""],["44(4x,4x)","mixed",4,""],["4x4x(4x,4x)*","mixed",4,""],["55(4,2)","mixed",4,""],["3(3,2)!*","mixed",4,""],["4(2,2)!*","mixed",4,""],["45(3x,4x)","mixed",4,""],["64(4,6)","mixed",5,""],["55(6x,4x)","mixed",5,""],["6x4(6x,4)","mixed",5,""],["64x(4,6)*","mixed",5,""],["6x5(3,6)*","mixed",5,""],["55(4,6)","mixed",5,""],["55x(4x,6)","mixed",5,""],["55x(6x,4)","mixed",5,""],["6(6,6)","mixed",6,""],["6(6x,6x)","mixed",6,""],["3(3,6)!*","mixed",6,""],["3(4,5)!*","mixed",6,""],["57(8,8)","mixed",7,""],["57(8x,8x)","mixed",7,""],["3(5x,6)!*","mixed",7,""],["3(6x,5)!*","mixed",7,""],["3(8,5)!*","mixed",8,""],["4(4,8)!*","mixed",8,""],["4(6,6)!*","mixed",8,""],["4(8,4)!*","mixed",8,""]],ft='',fb='',grid=document.getElementById('libgrid'),cnt=document.getElementById('libcount');
+var KIND={async:'assíncrono',sync:'síncrono',multi:'multiplex',mixed:'misto'};
+function render(){
+  var list=LIB.filter(function(p){return (!ft||p[1]===ft)&&(!fb||(fb==='6'?p[2]>=6:p[2]===+fb))});
+  grid.textContent='';
+  list.forEach(function(p){var b=document.createElement('button');b.className='ex'+(p[3]?' named':'');b.dataset.p=p[0];b.title=p[2]+' bolas, '+KIND[p[1]]+(p[3]?': '+p[3]:'');
+    b.appendChild(document.createTextNode(p[0]));var sm=document.createElement('small');sm.textContent=p[3]||(p[2]+' bolas');b.appendChild(sm);grid.appendChild(b)});
+  cnt.textContent=list.length+(list.length===1?' padrão':' padrões')+(list.length===LIB.length?' no total':' com esse filtro');
+}
+function group(id,set){var g=document.getElementById(id);g.addEventListener('click',function(e){var b=e.target.closest('.chip');if(!b)return;
+  g.querySelectorAll('.chip').forEach(function(c){c.setAttribute('aria-pressed',c===b?'true':'false')});set(b.dataset.v);render()})}
+group('ftype',function(v){ft=v});group('fballs',function(v){fb=v});
+render();
+})();
+</script>
+</body>
+</html>
