@@ -3,7 +3,18 @@
    x cruza, * espelha, ! tira o tempo vazio depois de um par síncrono, R/L escolhem a mão. */
 (function (root) {
   'use strict';
-  var HN = ['esquerda', 'direita'];
+  var MSG = {
+    pt: { hands: ['esquerda', 'direita'], end: 'O padrão terminou antes da hora.', badChar: 'Não entendi o caractere "{c}".', bracket: 'Faltou fechar o colchete ].', emptyBr: 'Colchetes vazios.', empty: 'Digite um siteswap.', comma: 'Faltou a vírgula dentro dos parênteses.', paren: 'Faltou fechar o parêntese ).', star: 'O * só vale no fim do padrão.', noThrows: 'Faltam os lançamentos.', noThrowHand: 'No tempo {t} chega bola na mão {h}, mas essa mão não lança nesse tempo.', count: 'No tempo {t}, a mão {h} recebe {i} e lança {o}.', noIn: 'No tempo {t}, a mão {h} lança {o} e não recebe nenhuma.', noBalls: 'Esse padrão não tem bola nenhuma.' },
+    en: { hands: ['left', 'right'], end: 'The pattern ended too early.', badChar: 'I don\'t understand the character "{c}".', bracket: 'Missing closing bracket ].', emptyBr: 'Empty brackets.', empty: 'Type a siteswap.', comma: 'Missing comma inside the parentheses.', paren: 'Missing closing parenthesis ).', star: 'The * only works at the end of the pattern.', noThrows: 'The throws are missing.', noThrowHand: 'At beat {t} a ball lands in the {h} hand, but that hand doesn\'t throw on that beat.', count: 'At beat {t}, the {h} hand catches {i} and throws {o}.', noIn: 'At beat {t}, the {h} hand throws {o} and catches none.', noBalls: 'This pattern has no balls.' },
+    es: { hands: ['izquierda', 'derecha'], end: 'El patrón terminó antes de tiempo.', badChar: 'No entiendo el carácter "{c}".', bracket: 'Falta cerrar el corchete ].', emptyBr: 'Corchetes vacíos.', empty: 'Escribe un siteswap.', comma: 'Falta la coma dentro de los paréntesis.', paren: 'Falta cerrar el paréntesis ).', star: 'El * solo vale al final del patrón.', noThrows: 'Faltan los lanzamientos.', noThrowHand: 'En el tiempo {t} llega una pelota a la mano {h}, pero esa mano no lanza en ese tiempo.', count: 'En el tiempo {t}, la mano {h} recibe {i} y lanza {o}.', noIn: 'En el tiempo {t}, la mano {h} lanza {o} y no recibe ninguna.', noBalls: 'Este patrón no tiene ninguna pelota.' },
+    fr: { hands: ['gauche', 'droite'], end: 'Le motif s\'est terminé trop tôt.', badChar: 'Je ne comprends pas le caractère « {c} ».', bracket: 'Il manque le crochet fermant ].', emptyBr: 'Crochets vides.', empty: 'Tapez un siteswap.', comma: 'Il manque la virgule entre les parenthèses.', paren: 'Il manque la parenthèse fermante ).', star: 'Le * ne vaut qu\'à la fin du motif.', noThrows: 'Il manque les lancers.', noThrowHand: 'Au temps {t}, une balle arrive dans la main {h}, mais cette main ne lance pas à ce temps.', count: 'Au temps {t}, la main {h} reçoit {i} et lance {o}.', noIn: 'Au temps {t}, la main {h} lance {o} et n\'en reçoit aucune.', noBalls: 'Ce motif n\'a aucune balle.' },
+    de: { hands: ['linke', 'rechte'], end: 'Das Muster endet zu früh.', badChar: 'Das Zeichen „{c}“ verstehe ich nicht.', bracket: 'Die schließende eckige Klammer ] fehlt.', emptyBr: 'Leere eckige Klammern.', empty: 'Gib einen Siteswap ein.', comma: 'Das Komma in der Klammer fehlt.', paren: 'Die schließende Klammer ) fehlt.', star: 'Der * gilt nur am Ende des Musters.', noThrows: 'Die Würfe fehlen.', noThrowHand: 'Im Takt {t} landet ein Ball in der {h}n Hand, aber diese Hand wirft in diesem Takt nicht.', count: 'Im Takt {t} fängt die {h} Hand {i} und wirft {o}.', noIn: 'Im Takt {t} wirft die {h} Hand {o} und fängt keinen.', noBalls: 'Dieses Muster hat keine Bälle.' },
+    ja: { hands: ['左', '右'], end: 'パターンが途中で終わっています。', badChar: '「{c}」という文字は使えません。', bracket: '閉じ角かっこ ] がありません。', emptyBr: '角かっこの中が空です。', empty: 'サイトスワップを入力してください。', comma: 'かっこの中にカンマがありません。', paren: '閉じかっこ ) がありません。', star: '* はパターンの最後にだけ使えます。', noThrows: '投げがありません。', noThrowHand: '{t}拍目に{h}手へボールが落ちますが、その手はその拍に投げません。', count: '{t}拍目に{h}手は{i}個受けて{o}個投げます。', noIn: '{t}拍目に{h}手は{o}個投げますが、1個も受けません。', noBalls: 'このパターンにはボールがありません。' },
+    zh: { hands: ['左', '右'], end: '模式提前结束了。', badChar: '无法识别字符"{c}"。', bracket: '缺少右方括号 ]。', emptyBr: '方括号是空的。', empty: '请输入一个 siteswap。', comma: '括号里缺少逗号。', paren: '缺少右括号 )。', star: '* 只能放在模式的末尾。', noThrows: '缺少抛接。', noThrowHand: '第 {t} 拍有球落到{h}手，但这只手在这一拍不抛。', count: '第 {t} 拍，{h}手接到 {i} 个球，抛出 {o} 个。', noIn: '第 {t} 拍，{h}手抛出 {o} 个球，却没有接到。', noBalls: '这个模式里没有球。' }
+  };
+  var L = MSG.pt, HN = L.hands;
+  function setLang(code) { L = MSG[code] || MSG.pt; HN = L.hands; }
+  function tr(k, a) { return L[k].replace(/\{(\w)\}/g, function (_, x) { return a[x]; }); }
 
   function val(ch) {
     if (ch >= '0' && ch <= '9') return ch.charCodeAt(0) - 48;
@@ -19,7 +30,7 @@
     function err(m) { var e = new Error(m); e.pos = i; throw e; }
     function one() {
       var v = val(s[i] || '');
-      if (v < 0) err(i >= s.length ? 'O padrão terminou antes da hora.' : 'Não entendi o caractere "' + s[i] + '".');
+      if (v < 0) err(i >= s.length ? tr('end', {}) : tr('badChar', { c: s[i] }));
       i++;
       var x = false;
       if (s[i] === 'x') { x = true; i++; }
@@ -30,32 +41,32 @@
       i++;
       var a = [];
       while (i < s.length && s[i] !== ']') a.push(one());
-      if (s[i] !== ']') err('Faltou fechar o colchete ].');
+      if (s[i] !== ']') err(tr('bracket', {}));
       i++;
-      if (!a.length) err('Colchetes vazios.');
+      if (!a.length) err(tr('emptyBr', {}));
       return a;
     }
-    if (!s.length) err('Digite um siteswap.');
+    if (!s.length) err(tr('empty', {}));
     while (i < s.length) {
       var c = s[i];
       if (c === 'R' || c === 'L') { els.push({ type: 'hand', right: c === 'R' }); i++; }
       else if (c === '(') {
         i++;
         var l = multi();
-        if (s[i] !== ',') err('Faltou a vírgula dentro dos parênteses.');
+        if (s[i] !== ',') err(tr('comma', {}));
         i++;
         var r = multi();
-        if (s[i] !== ')') err('Faltou fechar o parêntese ).');
+        if (s[i] !== ')') err(tr('paren', {}));
         i++;
         var short = false;
         if (s[i] === '!') { short = true; i++; }
         els.push({ type: 'sync', l: l, r: r, short: short });
       } else if (c === '*') {
-        if (i !== s.length - 1) err('O * só vale no fim do padrão.');
+        if (i !== s.length - 1) err(tr('star', {}));
         star = true; i++;
       } else els.push({ type: 'async', th: multi() });
     }
-    if (!els.some(function (e) { return e.type !== 'hand'; })) err('Faltam os lançamentos.');
+    if (!els.some(function (e) { return e.type !== 'hand'; })) err(tr('noThrows', {}));
     return { els: els, star: star };
   }
 
@@ -112,11 +123,11 @@
     var res = { ok: true, events: ev, period: P, maxV: maxV, kinds: kinds };
     for (var key in inn) {
       var tt = (key >> 1) + 1, hh = HN[key & 1];
-      if (!has[key]) return fail('No tempo ' + tt + ' chega bola na mão ' + hh + ', mas essa mão não lança nesse tempo.');
-      if (inn[key] !== (out[key] || 0)) return fail('No tempo ' + tt + ', a mão ' + hh + ' recebe ' + inn[key] + ' e lança ' + (out[key] || 0) + '.');
+      if (!has[key]) return fail(tr('noThrowHand', { t: tt, h: hh }));
+      if (inn[key] !== (out[key] || 0)) return fail(tr('count', { t: tt, h: hh, i: inn[key], o: out[key] || 0 }));
     }
-    for (key in out) if (!inn[key]) return fail('No tempo ' + ((key >> 1) + 1) + ', a mão ' + HN[key & 1] + ' lança ' + out[key] + ' e não recebe nenhuma.');
-    if (!sum) return fail('Esse padrão não tem bola nenhuma.');
+    for (key in out) if (!inn[key]) return fail(tr('noIn', { t: (key >> 1) + 1, h: HN[key & 1], o: out[key] }));
+    if (!sum) return fail(tr('noBalls', {}));
     res.balls = sum / P;
     return res;
     function fail(m) { res.ok = false; res.error = m; return res; }
@@ -201,6 +212,6 @@
     return m;
   };
 
-  var api = { parse: parse, unroll: unroll, analyze: analyze, dest: dest, Sim: Sim };
+  var api = { setLang: setLang, langs: Object.keys(MSG), parse: parse, unroll: unroll, analyze: analyze, dest: dest, Sim: Sim };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Siteswap = api;
 })(this);

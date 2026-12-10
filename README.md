@@ -39,7 +39,7 @@ node gen.js          # gera patterns.json
 
 ## Como a validação funciona
 
-Em cada tempo, cada mão precisa lançar exatamente as bolas que chegam nela. O motor desenrola o padrão (incluindo o espelho do `*` e a troca de mão dos lançamentos soltos depois de um par) até o ciclo fechar, e confere essa regra em cada tempo e mão. Os erros vêm em português, dizendo o tempo e a mão do problema.
+Em cada tempo, cada mão precisa lançar exatamente as bolas que chegam nela. O motor desenrola o padrão (incluindo o espelho do `*` e a troca de mão dos lançamentos soltos depois de um par) até o ciclo fechar, e confere essa regra em cada tempo e mão. Os erros dizem o tempo e a mão do problema, em 7 idiomas: `Siteswap.setLang('en')` (pt, en, es, fr, de, ja, zh; o padrão é pt). A página em `index.html` está em português; as versões traduzidas estão no ar em [guias.malabarizese.com/siteswap](https://guias.malabarizese.com/siteswap/).
 
 ## Licença
 
